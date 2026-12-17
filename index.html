@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rajesh Penugonda · AI developer tooling</title>
+<meta name="description" content="Tools I built to make coding agents productive in daily engineering work: persistent memory, multi-session delegation and remote VM control.">
+<style>
+:root {
+  color-scheme: light;
+  --bg:#f9f9f9; --sidebar:#f3f3f3; --card:#ffffff; --surface:#f4f4f4;
+  --border:#e5e5e5; --border-strong:#d4d4d4;
+  --text:#0d0d0d; --text-muted:#5d5d5d; --text-subtle:#8f8f8f; --heading:#0d0d0d;
+  --accent:#0d0d0d; --on-accent:#ffffff;
+  --row-hover:rgba(0,0,0,.04); --selected:rgba(0,0,0,.07);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.04); --shadow-pop:0 8px 28px rgba(0,0,0,.12);
+  --ok:#16a34a; --ok-soft:#dcfce7;
+  --c-smriti:#0f9d8a; --c-aw:#7c5cd6; --c-vm:#d9622b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg:#212121; --sidebar:#171717; --card:#2a2a2a; --surface:#262626;
+    --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.14);
+    --text:#ececec; --text-muted:#a3a3a3; --text-subtle:#737373; --heading:#f5f5f5;
+    --accent:#ececec; --on-accent:#171717;
+    --row-hover:rgba(255,255,255,.06); --selected:rgba(255,255,255,.10);
+    --shadow:0 1px 2px rgba(0,0,0,.3); --shadow-pop:0 8px 28px rgba(0,0,0,.5);
+    --ok:#22c55e; --ok-soft:rgba(34,197,94,.14);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin:0; background:var(--bg); color:var(--text);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; }
+main { max-width:860px; margin:0 auto; padding:48px 24px 80px; }
+main [id] { scroll-margin-top:16px; }
+h1,h2,h3 { color:var(--heading); line-height:1.25; margin:0; }
+h1 { font-size:30px; font-weight:650; letter-spacing:-.01em; }
+h2 { font-size:22px; font-weight:600; }
+h3 { font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text-subtle); margin:22px 0 6px; }
+p { margin:0 0 10px; }
+a { color:var(--text); text-underline-offset:2px; }
+header .sub { color:var(--text-muted); font-size:16px; margin:8px 0 18px; max-width:640px; }
+.links { display:flex; gap:10px; flex-wrap:wrap; }
+.links a { font-size:13px; text-decoration:none; padding:6px 12px; border:1px solid var(--border-strong); border-radius:999px; }
+.links a.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+.summary { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:32px 0 8px; }
+.stat { background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow); padding:14px 16px; border-top:3px solid var(--fam); }
+.stat .n { font-size:24px; font-weight:650; }
+.stat .l { font-size:13px; color:var(--text-muted); }
+.stat .t { font-size:12px; font-weight:600; color:var(--fam); margin-bottom:2px; }
+section.project { background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow);
+  padding:26px 28px 22px; margin-top:28px; border-top:3px solid var(--fam); }
+.ptitle { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.tag { font-size:13px; color:var(--text-muted); }
+.badge { margin-left:auto; font-size:12px; font-weight:600; color:var(--ok); background:var(--ok-soft); padding:3px 10px; border-radius:999px; white-space:nowrap; }
+.lead { font-size:16px; margin-top:10px; }
+ul { margin:0; padding-left:20px; }
+li { margin:3px 0; }
+.nums { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.num { background:var(--surface); border-radius:8px; padding:10px 12px; }
+.num b { display:block; font-size:19px; font-weight:650; }
+.num span { font-size:12.5px; color:var(--text-muted); }
+.stack { font-size:13px; color:var(--text-muted); margin-top:18px; padding-top:12px; border-top:1px solid var(--border); }
+code { font:13px ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--surface); padding:1px 5px; border-radius:4px; }
+footer { margin-top:40px; font-size:13px; color:var(--text-subtle); }
+.toc { position:fixed; top:0; left:0; bottom:0; width:200px; background:var(--sidebar); border-right:1px solid var(--border);
+  overflow-y:auto; padding:20px 10px 28px; z-index:20; font-size:13px; }
+.toc .t { font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:600; color:var(--text-subtle); padding:0 8px 6px; }
+.toc a { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-muted); text-decoration:none; padding:4px 8px; border-radius:6px; }
+.toc a:hover { background:var(--row-hover); color:var(--text); }
+.toc a.on { background:var(--selected); color:var(--heading); font-weight:500; }
+.tocbtn { display:none; }
+@media (min-width:1100px) { body { padding-left:200px; } }
+@media (max-width:1099.98px) {
+  .toc { transform:translateX(-100%); transition:transform .2s; box-shadow:var(--shadow-pop); }
+  .toc.open { transform:none; }
+  .tocbtn { display:block; position:fixed; right:16px; bottom:16px; z-index:21; background:var(--accent); color:var(--on-accent);
+    border:0; border-radius:999px; padding:9px 16px; font-weight:600; box-shadow:var(--shadow-pop); cursor:pointer; }
+}
+@media (max-width:640px) {
+  .summary, .nums { grid-template-columns:repeat(2,1fr); }
+  section.project { padding:20px 18px; }
+  .badge { margin-left:0; }
+}
+</style>
+</head>
+<body>
+<nav class="toc" id="toc" aria-label="Sections"><div class="t">Sections</div><div class="l"></div></nav>
+<button class="tocbtn" id="tocbtn" type="button">Sections</button>
+<main>
+<header>
+  <h1>Rajesh Penugonda</h1>
+  <p class="sub">Software engineer working on ML and ad-tech systems. On the side I build tooling that makes coding agents (Claude Code, Codex, Cursor) useful in real engineering work. I use these tools every day, and my teammates use them too.</p>
+  <div class="links">
+    <a class="primary" href="https://github.com/RajeshPenugonda">GitHub</a>
+    <a href="https://www.linkedin.com/in/rajesh-penugonda">LinkedIn</a>
+    <a href="mailto:rajeshpenugonda2003@gmail.com">Email</a>
+  </div>
+  <div class="summary">
+    <div class="stat" style="--fam:var(--c-smriti)"><div class="t">smriti</div><div class="n">1,278</div><div class="l">knowledge cards from 667 agent sessions</div></div>
+    <div class="stat" style="--fam:var(--c-aw)"><div class="t">advisor-worker</div><div class="n">~240</div><div class="l">worker sessions run by 95 advisors</div></div>
+    <div class="stat" style="--fam:var(--c-vm)"><div class="t">vm</div><div class="n">9,100+</div><div class="l">remote commands run by agents</div></div>
+  </div>
+</header>
+
+<section class="project part" id="smriti" data-toc="smriti" style="--fam:var(--c-smriti)">
+  <div class="ptitle"><h2>smriti</h2><span class="tag">Persistent memory for coding agents</span><span class="badge">Adopted by teammates</span></div>
+  <p class="lead">A session-to-knowledge engine. Hooks record every agent session, a nightly agent turns the sessions into short, source-cited knowledge cards in a git repo, and each new session starts with a map of the cards that matter for the code it opened.</p>
+
+  <h3>The problem</h3>
+  <ul>
+    <li>Every agent session starts from zero. Whatever the last session learned about a service, a datastore or a failed approach is gone.</li>
+    <li>Engineers keep re-explaining the same context, and agents repeat mistakes that were already solved.</li>
+    <li>Hand-written notes go stale, and nobody keeps them up to date.</li>
+  </ul>
+
+  <h3>How it works</h3>
+  <ul>
+    <li><b>Capture:</b> when a session ends, a hook writes a journal entry. Works with Claude Code, Codex and Cursor.</li>
+    <li><b>Consolidate:</b> a daily headless run turns the journal into cards (facts, workflows, decisions, troubleshooting), each tied to the systems it belongs to. It runs in an isolated worktree with write guards and lands its changes as git commits.</li>
+    <li><b>Recall:</b> at session start it injects a scoped map, capped at 10K characters. Mid-session it brings back up to 3 relevant cards when a tool fails or a new system comes up.</li>
+    <li><b>Measure:</b> a companion benchmark, <code>smriti-bench</code>, runs the same tasks with the map on, with the KB readable but not announced, and with the KB off. Per-session scoring tracks which cards were offered, read and missed.</li>
+  </ul>
+
+  <h3>How much I use it</h3>
+  <div class="nums">
+    <div class="num"><b>667</b><span>sessions captured</span></div>
+    <div class="num"><b>1,278</b><span>knowledge cards</span></div>
+    <div class="num"><b>680+</b><span>KB commits, all automated</span></div>
+    <div class="num"><b>3</b><span>agent harnesses</span></div>
+  </div>
+
+  <h3>Impact</h3>
+  <ul>
+    <li>Agents start each session with the facts, commands and past fixes for the repos they open, instead of finding them again.</li>
+    <li>The knowledge base maintains itself. I haven't written a card by hand. A nightly run keeps it current and a weekly pass folds duplicates together.</li>
+    <li>Separate spaces keep work and personal knowledge apart, and a mirror syncs each KB to remote machines.</li>
+    <li>Teammates have installed it and run it on their own sessions.</li>
+  </ul>
+  <p class="stack">Python · ~30K lines · 141 commits · launchd scheduling · git-backed storage · local dashboard</p>
+</section>
+
+<section class="project part" id="advisor-worker" data-toc="advisor-worker" style="--fam:var(--c-aw)">
+  <div class="ptitle"><h2>advisor-worker</h2><span class="tag">Claude Code plugin for teams of agent sessions</span><span class="badge">Adopted by teammates</span></div>
+  <p class="lead">The session you type into becomes the <b>advisor</b>: it plans, hands out work and reviews. It runs <b>1–8 worker</b> sessions that write the code. Each worker is a real session with its own model and effort level (Claude, Codex or Cursor), and the advisor and workers message each other throughout the task.</p>
+
+  <h3>The problem</h3>
+  <ul>
+    <li>A subagent loses its context when it returns, can't ask a question mid-task, and you can't see what it is doing.</li>
+    <li>One long session doing everything fills its context, and quality drops as it compacts.</li>
+    <li>Large changes have parallel parts, but there was no good way to run several sessions on them together.</li>
+  </ul>
+
+  <h3>How it works</h3>
+  <ul>
+    <li>A message protocol: <b>HANDOFF</b> to the worker, <b>CONSULT / ANSWER</b> mid-task, <b>REPORT</b> back, then <b>REVIEW</b>. A worker's question goes to the session that already has the context.</li>
+    <li>A team pane shows every worker's state. You can add workers to a running team or teleport a worker into Claude Desktop to watch it and type to it.</li>
+    <li>The plugin checks each model before launch, sets a mixed team with <code>--roster</code>, and alerts you when a worker is blocked or has failed.</li>
+  </ul>
+
+  <h3>How much I use it</h3>
+  <div class="nums">
+    <div class="num"><b>95</b><span>advisor runs</span></div>
+    <div class="num"><b>~240</b><span>worker sessions</span></div>
+    <div class="num"><b>1–8</b><span>workers per team</span></div>
+    <div class="num"><b>91</b><span>commits</span></div>
+  </div>
+
+  <h3>Impact</h3>
+  <ul>
+    <li>Multi-part changes run in parallel, while the advisor keeps the plan and the review in one place.</li>
+    <li>The advisor stays read-only and doesn't fill its context with code, so it can steer long tasks to the end.</li>
+    <li>Claude and Codex workers can review each other's work in the same team.</li>
+    <li>Teammates have installed it for their own work.</li>
+  </ul>
+  <p class="stack">Claude Code plugin · hooks, skills and a side pane · Bash + Python state store</p>
+</section>
+
+<section class="project part" id="vm" data-toc="vm" style="--fam:var(--c-vm)">
+  <div class="ptitle"><h2>vm</h2><span class="tag">Remote machines by name, for people and agents</span><span class="badge">Adopted by teammates</span></div>
+  <p class="lead">A command-line tool for working on remote VMs (GPU boxes, test machines) by name: run commands, sync code, start detached processes with logs, copy files and open tunnels. A <code>.vm</code> file in a repo sets that repo's default machine.</p>
+
+  <h3>The problem</h3>
+  <ul>
+    <li>Agents driving raw <code>ssh</code>, <code>scp</code> and <code>rsync</code> get hosts, ports, quoting and paths wrong, and background processes die when the session ends.</li>
+    <li>Every engineer kept their own scripts for each VM, and nothing was shared.</li>
+  </ul>
+
+  <h3>How it works</h3>
+  <ul>
+    <li>One verb for each need: <code>run</code>, <code>sync</code>, <code>get</code> / <code>put</code>, <code>start</code> / <code>ps</code> / <code>logs</code> / <code>stop</code>, <code>tunnel</code>, <code>shell</code>.</li>
+    <li><code>vm add</code> and <code>vm setup</code> register a machine once and install your key, and <code>vm ls</code> shows which machines are reachable.</li>
+    <li>It can target several VMs in one call. It uses only the Python standard library and has no dependencies.</li>
+  </ul>
+
+  <h3>How much I use it</h3>
+  <div class="nums">
+    <div class="num"><b>9,100+</b><span>agent-issued commands</span></div>
+    <div class="num"><b>79</b><span>sessions</span></div>
+    <div class="num"><b>6</b><span>VMs managed</span></div>
+    <div class="num"><b>0</b><span>dependencies</span></div>
+  </div>
+
+  <h3>Impact</h3>
+  <ul>
+    <li>Agents reliably deploy, run and debug on GPU and test VMs without hand-written ssh.</li>
+    <li>Long-running jobs survive the session, and their logs stay one command away.</li>
+    <li>One shared tool replaced each person's own scripts, and teammates use it the same way.</li>
+  </ul>
+  <p class="stack">Python 3 standard library · wraps ssh, ssh-copy-id and rsync</p>
+</section>
+
+<footer>Usage figures come from my own session logs and the tools' own records, as of December 2026.</footer>
+</main>
+<script>
+(() => {
+  const nav = document.getElementById('toc'), list = nav.querySelector('.l'),
+        main = document.querySelector('main'), links = [];
+  let n = 0;
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const add = (el, text) => {
+    if (!el.id) el.id = slug(text).slice(0, 40) + '-' + (n++);
+    const a = document.createElement('a');
+    a.href = '#' + el.id; a.textContent = text;
+    list.appendChild(a); links.push([a, el]);
+  };
+  const head = main.querySelector('header');
+  if (head) add(head, 'Overview');
+  [...main.querySelectorAll('.part')].forEach(el => add(el, el.dataset.toc || el.textContent.trim()));
+  list.addEventListener('click', e => {
+    const a = e.target.closest('a'); if (!a) return;
+    e.preventDefault();
+    document.getElementById(a.hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { history.replaceState(null, '', a.hash); } catch (_) {}
+    nav.classList.remove('open');
+  });
+  document.getElementById('tocbtn').addEventListener('click', () => nav.classList.toggle('open'));
+  let last = null;
+  const spy = () => {
+    let cur = links[0];
+    for (const l of links) { if (l[1].getBoundingClientRect().top < 140) cur = l; else break; }
+    if (!cur || cur === last) return;
+    links.forEach(l => l[0].classList.toggle('on', l === cur));
+    last = cur;
+  };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>
