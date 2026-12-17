@@ -82,6 +82,8 @@ code { font:.86em var(--mono); background:var(--surface); border:1px solid var(-
 .kpi b { display:block; font-size:28px; font-weight:700; letter-spacing:-.02em; line-height:1.1; }
 .kpi span { font-size:13px; color:var(--text-muted); }
 .kpi:first-child b { color:var(--fam); }
+.kpis.q { margin-top:0; }
+.kpis.q .kpi b { color:var(--heading); font-size:24px; }
 .klabel { font:600 11px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--text-subtle); margin:34px 0 10px; }
 
 .flow { display:grid; grid-template-columns:repeat(var(--steps,4),1fr); gap:12px; counter-reset:s; }
@@ -185,6 +187,14 @@ footer { margin-top:120px; padding-top:24px; border-top:1px solid var(--border);
     <div class="kpi"><b>27</b><span>systems mapped</span></div>
   </div>
 
+  <div class="klabel">Measured on the KB health dashboard</div>
+  <div class="kpis q">
+    <div class="kpi"><b>2.7</b><span>cards read per session on average, 4.6 when any are read</span></div>
+    <div class="kpi"><b>59%</b><span>of sessions read at least one card</span></div>
+    <div class="kpi"><b>92%</b><span>of most-read cards verified against source code</span></div>
+    <div class="kpi"><b>89%</b><span>of knowledge gaps closed by the next run (this week)</span></div>
+  </div>
+
   <div class="klabel">How it works</div>
   <div class="flow">
     <div class="step"><h4>Capture</h4><p>A hook writes a journal entry when each Claude Code, Codex or Cursor session ends.</p></div>
@@ -201,7 +211,8 @@ footer { margin-top:120px; padding-top:24px; border-top:1px solid var(--border);
     </ul></div>
     <div class="box impact"><h3>Impact</h3><ul>
       <li>Agents start each session already knowing the facts, commands and past fixes for the repos they open.</li>
-      <li>The KB maintains itself: I haven't written a card by hand.</li>
+      <li>The KB maintains itself: 117 nightly runs added 1,153 cards and updated 2,027, and I haven't written a card by hand.</li>
+      <li>Each session is scored on which cards it was offered, read and should have read. Gaps it finds go back into the next run.</li>
       <li>Separate work and personal spaces, with each KB mirrored to remote machines.</li>
     </ul></div>
   </div>
